@@ -1,0 +1,14 @@
+# data and secrets
+*.csv
+*.xlsx
+*.pbix
+.env
+*.key
+*.pem
+
+# python / editor
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+.DS_Store
