@@ -65,25 +65,3 @@ Power BI appears in 13% of postings
 
 ## Tech stack
 Python · JobSpy · Azure Storage · Azure Databricks (PySpark, SQL, Delta Lake, Jobs, SQL Warehouse) · Power BI · Flask · RAG with a vector database · LLM chatbot
-
-## Repository structure
-```
-scraper/        Python scraper (JobSpy)
-databricks/     Pipeline notebooks (Bronze, Silver, Gold)
-sql/            Data quality and insight queries
-app/            Flask job finder (skills + governorate)
-ai/             RAG assistant and chatbot
-docs/           Diagrams and charts
-data_sample/    100-row sample of the raw data
-```
-
-## Run the scraper
-```bash
-pip install -r scraper/requirements.txt
-python scraper/job_scraper.py
-```
-The scraper appends new postings to `all_jobs.csv` and removes duplicates by link.
-
-## Data note
-`data_sample/sample_jobs.csv` is a 100-row sample for demonstration only. The full scraped dataset is not published.
-
