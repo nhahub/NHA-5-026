@@ -1,64 +1,87 @@
-# JobScope: Job Market Intelligence Platform
+# jobScope: Job Market Intelligence Platform
 
-Job postings (LinkedIn, Indeed, Bayt) are collected, stored on Azure, cleaned and modeled in Azure Databricks,
-and served to a Power BI dashboard and an AI assistant.
+> Digital Egypt Builders Initiative (DEPI) · Final Project · Data Engineering track
+
+jobScope collects job postings from the web, cleans and models them in an Azure Databricks Lakehouse (Bronze, Silver, Gold), and serves the data to Power BI dashboards, a RAG-based AI assistant, a chatbot and a Flask job finder app.
+
+## Problem
+Young job seekers spend hours searching platforms like LinkedIn. There are plenty of postings, but they are scattered, repeated and rarely specific to a field, level or location. Platforms show listings, not insights.
+
+## Solution
+An automated pipeline that **collects** postings, **cleans and models** them, and makes them easy to **explore** (Power BI) and **ask about** (AI assistant and chatbot). The goal is to help young people find the right job faster using clean, organized job market data.
 
 ## Architecture
+![Pipeline design](docs/pipeline_design.png)
 
-```
-Job sites (scraper)  ->  Azure Storage (raw CSV)  ->  Azure Databricks
-                                                       Bronze (raw)
-                                                       Silver (cleaned)
-                                                       Gold (star schema)  ->  Power BI dashboard
-                                                       AI tables           ->  AI assistant (RAG)
-```
+| Layer | What it holds |
+|---|---|
+| **Sources** | Postings scraped from LinkedIn, Indeed and Bayt with a Python scraper (JobSpy) |
+| **Storage** | CSV files in Azure Storage |
+| **Bronze** | Raw data exactly as scraped, plus load metadata |
+| **Silver** | Cleaned and standardized postings |
+| **Gold** | Star schema (fact, dimensions, bridge) and 3 views |
+| **Consumers** | Power BI dashboards, AI assistant (RAG), chatbot, Flask job finder app |
 
-| Layer | Schema | Main tables | Purpose |
-|---|---|---|---|
-| Bronze | `jobscope_dbx.bronze` | `jobs_raw` | Raw copy of all source files, unchanged |
-| Silver | `jobscope_dbx.silver` | `jobs`, `job_skills` | Cleaned and enriched postings |
-| Gold | `jobscope_dbx.gold` | `fact_jobs`, `dim_company`, `dim_location`, `dim_role`, `dim_date`, `bridge_job_skill`, views `vw_jobs`, `vw_job_skills`, `vw_skill_demand` | Star schema and reporting views |
-| AI | `jobscope_dbx.ai` | `job_documents`, `job_skills` | Ready-to-use tables for embeddings and retrieval |
+The pipeline runs as a **Databricks Job every day at 03:00 (Africa/Cairo)** on serverless compute.
 
-## Repository structure
+## Data
+Collected between **16 Aug and 22 Nov 2026**.
 
-```
-pipeline/jobscope_pipeline_auto.py   Databricks notebook: rebuilds Bronze -> Silver -> Gold -> AI
-sql/gold_views.sql                   Reporting views and example analytical queries
-ingestion/job_scraper.py             Job scraper (collects postings into CSV files)
-docs/jobscope_data_summary.pdf       Data preparation summary and data dictionary
-docs/erd.png                         Entity relationship diagram of the Gold layer
-```
+| Layer | Rows | Notes |
+|---|---|---|
+| Bronze | **11,910** | 2 source files (7,448 + 4,462); Bayt 9,004 · LinkedIn 2,099 · Indeed 807 |
+| Silver | **10,352** | 1,558 duplicate Job_IDs removed; 24 columns |
+| Gold | **10,352** in `fact_jobs` | 0 orphan rows (all fact keys match their dimensions) |
 
-## How the pipeline runs
+**Silver at a glance:** 97 countries · 2,888 postings in Egypt (28%) · 5,862 tech roles (57%) · 1,559 companies (1,610 names standardized to 1,559; 577 postings updated) · 6 role categories · 6 seniority levels.
 
-1. The scraper produces a CSV file; upload it to the `raw/` folder of the `jobscope` container in Azure Storage.
-2. The Databricks job `jobscope_pipeline_auto` runs every day at 03:00 (Africa/Cairo) on Serverless compute.
-   It reads every `.csv` file in `raw/`, removes duplicates by `Job_ID`, and rebuilds all layers.
-3. Power BI and the AI components read from the Gold and AI schemas.
+### Gold: star schema
+![Star schema](docs/star_schema.png)
 
-To import the notebook manually: Databricks > Workspace > Import > select `pipeline/jobscope_pipeline_auto.py`.
+| Table | Type | Rows |
+|---|---|---|
+| `fact_jobs` | Fact | 10,352 |
+| `dim_company` | Dimension | 1,559 |
+| `dim_location` | Dimension | 283 |
+| `dim_date` | Dimension | 98 |
+| `dim_role` | Dimension | 34 (role and seniority combinations) |
+| `bridge_job_skill` | Bridge | 2,959 job-skill links |
+| `vw_jobs`, `vw_job_skills`, `vw_skill_demand` | Views | |
 
-## Cleaning steps (Silver)
-
-- Remove duplicate postings by `Job_ID` (keep the row that has a description).
-- Derive `source` and `posted_date`; trim text fields.
-- Split location into `city`, `governorate`, `country`; add `is_egypt`.
-- Standardize company names.
-- Assign `role_category`, `is_tech_role` and `seniority` from the job title (keyword rules).
-- Extract skills and minimum years of experience from the description (keyword rules).
+### Insights
+| | |
+|---|---|
+| ![Countries](docs/charts/ins1_countries.png) | ![Companies](docs/charts/ins2_companies_egypt.png) |
+| ![Skills](docs/charts/ins3_skills.png) | ![Timeline](docs/charts/ins4_timeline.png) |
 
 ## Known limitations
+- **Location:** governorate is identified for 82% of Egypt postings (2,380 of 2,888); the rest only say "Egypt".
+- **Descriptions and skills:** job descriptions exist for only 693 postings (7%), so skills are extracted only for those.
+- **Role classification** is rule-based on job titles. About 179 tech postings (1.7%), mostly cloud and data-architecture roles, fall under "Other".
+- **Seniority:** half of the postings do not state a level.
+- **Timeline:** counts reflect when postings were collected, not hiring trends.
 
-- Skills and experience exist only for postings that include a description (693 at the time of writing).
-- About half of the postings are outside Egypt; use the `is_egypt` flag for Egypt-specific analysis.
-- Role category and seniority are keyword-based, so some postings may be misclassified.
-- The sources contain no salary information.
+## Tech stack
+Python · JobSpy · Azure Storage · Azure Databricks (PySpark, SQL, Delta Lake, Jobs, SQL Warehouse) · Power BI · Flask · RAG with a vector database · LLM chatbot
 
-See `docs/jobscope_data_summary.pdf` for the full data dictionary and statistics.
+## Repository structure
+```
+scraper/        Python scraper (JobSpy)
+databricks/     Pipeline notebooks (Bronze, Silver, Gold)
+sql/            Data quality and insight queries
+app/            Flask job finder (skills + governorate)
+ai/             RAG assistant and chatbot
+docs/           Diagrams and charts
+data_sample/    100-row sample of the raw data
+```
 
-## Notes
+## Run the scraper
+```bash
+pip install -r scraper/requirements.txt
+python scraper/job_scraper.py
+```
+The scraper appends new postings to `all_jobs.csv` and removes duplicates by link.
 
-- No credentials or access keys are stored in this repository. Access to Azure resources is managed through
-  Azure role assignments and Unity Catalog permissions.
-- Raw data files are not stored in the repository; they live in Azure Storage.
+## Data note
+`data_sample/sample_jobs.csv` is a 100-row sample for demonstration only. The full scraped dataset is not published.
+
