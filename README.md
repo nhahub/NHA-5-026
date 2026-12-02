@@ -11,7 +11,6 @@ Young job seekers spend hours searching platforms like LinkedIn. There are plent
 An automated pipeline that **collects** postings, **cleans and models** them, and makes them easy to **explore** (Power BI) and **ask about** (AI assistant and chatbot). The goal is to help young people find the right job faster using clean, organized job market data.
 
 ## Architecture
-![Pipeline design](docs/pipeline_design.png)
 
 | Layer | What it holds |
 |---|---|
@@ -36,7 +35,6 @@ Collected between **16 Aug and 22 Nov 2026**.
 **Silver at a glance:** 97 countries · 2,888 postings in Egypt (28%) · 5,862 tech roles (57%) · 1,559 companies (1,610 names standardized to 1,559; 577 postings updated) · 6 role categories · 6 seniority levels.
 
 ### Gold: star schema
-![Star schema](docs/star_schema.png)
 
 | Table | Type | Rows |
 |---|---|---|
@@ -51,8 +49,12 @@ Collected between **16 Aug and 22 Nov 2026**.
 ### Insights
 | | |
 |---|---|
-| ![Countries](docs/charts/ins1_countries.png) | ![Companies](docs/charts/ins2_companies_egypt.png) |
-| ![Skills](docs/charts/ins3_skills.png) | ![Timeline](docs/charts/ins4_timeline.png) |
+India has about half of the postings (5,122), and Egypt is second with 2,888 (28%)
+The Top 10 employers in Egypt account for 25% of Egypt postings
+PwC alone has 270 postings in Egypt
+SQL (27%) and Python (27%) are the most requested skills
+Cloud and DevOps tools are in high demand: Azure, CI/CD, Git and AWS
+Power BI appears in 13% of postings
 
 ## Known limitations
 - **Location:** governorate is identified for 82% of Egypt postings (2,380 of 2,888); the rest only say "Egypt".
