@@ -1,0 +1,39 @@
+GEMINI_API_KEY=your_key
+GROQ_API_KEY=your_key
+OPENROUTER_API_KEY=your_key
+NGROK_AUTHTOKEN=your_token
+JOBSCOPE_DATA_DIR=.
+If you set no AI keys, the app still works using the local rule-based Copilot.
+
+### 4. Run
+
+python jobscope.py
+The app opens at http://127.0.0.1:8765. If NGROK_AUTHTOKEN is set, a public URL is printed in the console as well.
+
+## Configuration
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| EGYPT_ONLY_MODE | True | Keep only jobs located in Egypt |
+| TECH_ONLY_MODE | True | Keep only tech and data roles |
+| CHAT_RATE_PER_MIN | 25 | Maximum Copilot requests per minute |
+| PORT | 8765 | Local server port |
+| NGROK_PATH | empty | Path to your own ngrok.exe if antivirus blocks the download |
+| DEPI_LOGO_SRC, DE_LOGO_SRC, BG_IMAGE_SRC, PHOTO_SRCS | empty | Optional custom images (URL or base64); built-in drawings are used otherwise |
+
+## Security notes
+
+- Never commit API keys or tokens to GitHub. Keep them in environment variables or a .env file, and add .env to .gitignore. If a key was ever pasted into source code or shared, rotate it.
+- All job text is HTML-escaped on the server and links are restricted to http and https, which protects against injection from scraped data.
+- The chat endpoint is rate limited to protect your AI quota when the app is shared publicly.
+- The app reads your data files and never modifies them.
+
+## Troubleshooting
+
+- No jobs files found – check that your files are in the data folder and that their columns match the table above.
+- ngrok fails with "Access denied" – an antivirus is probably blocking the ngrok binary. Exclude its folder or download ngrok.exe yourself and set NGROK_PATH.
+- The chat shows "Rule-based answer" – no AI provider responded. Check your keys, quota and internet connection.
+
+## Credits
+
+Built for the Digital Egypt Pioneers Initiative (DEPI), Data Engineering track.
